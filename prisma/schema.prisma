@@ -1,0 +1,62 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Tenant {
+  id            String    @id @default(uuid())
+  name          String
+  primaryLocale String
+  articles      Article[]
+  createdAt     DateTime  @default(now())
+}
+
+model Article {
+  id            String    @id @default(uuid())
+  title         String
+  body          String
+  publishedYear Int
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  tenantId      String
+  aliases       Alias[]
+  articleTopics ArticleTopic[]
+  needsReview   Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Alias {
+  id        String  @id @default(uuid())
+  name      String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId String
+}
+
+model Topic {
+  id            String         @id @default(uuid())
+  name          String         @unique()
+  articleTopics ArticleTopic[]
+}
+
+model ArticleTopic {
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId String
+  topic     Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  topicId   String
+
+  @@id([articleId, topicId])
+}
+
+model DuplicateRecord {
+  id                String   @id @default(uuid())
+  tenantId          String
+  newArticleId      String
+  existingArticleId String
+  matchedOn         String
+  matchedValue      String
+  createdAt         DateTime @default(now())
+}
